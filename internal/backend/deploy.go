@@ -128,6 +128,10 @@ func (in *instance) startContainer(tainr *types.Container) (DeployState, error) 
 	pod.Spec.Tolerations = tolerations
 
 	pod.Spec.Containers = []corev1.Container{container}
+	envSecret, err := in.createEnvSecret(tainr, &pod.Spec.Containers[0])
+	if err != nil {
+		return DeployFailed, err
+	}
 
 	if tainr.Hostname != "" {
 		pod.Spec.Hostname = tainr.Hostname
@@ -187,6 +191,7 @@ func (in *instance) startContainer(tainr *types.Container) (DeployState, error) 
 	if err != nil {
 		return DeployFailed, err
 	}
+	in.ownEnvSecret(tainr, envSecret, duplicateRequest)
 
 	if tainr.HasVolumes() || tainr.HasPreArchives() {
 		if err := in.copyVolumeFolders(tainr, timeout); err != nil {
