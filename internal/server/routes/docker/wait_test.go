@@ -177,3 +177,12 @@ func TestContainerWaitErrors(t *testing.T) {
 		}
 	}
 }
+
+func TestContainerWaitExitError(t *testing.T) {
+	srv, db := newWaitServer(t)
+	tainr := newWaitContainer(t, db, &types.Container{Name: "deadline", Completed: true, ExitCode: 137, ExitError: "DeadlineExceeded"})
+	out := readWait(t, startWait(t, srv, tainr.ID, "next-exit"))
+	if out.StatusCode != 137 || out.Error == nil || out.Error.Message != "DeadlineExceeded" {
+		t.Errorf("expected exit code 137 with error DeadlineExceeded, but got %+v", out)
+	}
+}

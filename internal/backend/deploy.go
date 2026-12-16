@@ -498,7 +498,9 @@ func (in *instance) waitReadyState(tainr *types.Container, wait int) (DeployStat
 }
 
 // GetContainerStatus will return the state of the deployed container. When
-// the container has terminated, its exit code is stored in tainr.ExitCode.
+// the container has terminated, its exit code is stored in tainr.ExitCode,
+// whether it was killed for running out of memory in tainr.OOMKilled, and
+// the reason kubernetes ended its pod, if any, in tainr.ExitError.
 // A container that ran and exited with a non-zero code is completed, as in
 // docker; only a container that could not be started is failed.
 func (in *instance) GetContainerStatus(tainr *types.Container) (DeployState, error) {
@@ -517,6 +519,8 @@ func (in *instance) GetContainerStatus(tainr *types.Container) (DeployState, err
 		}
 		if term != nil {
 			tainr.ExitCode = int(term.ExitCode)
+			tainr.OOMKilled = term.Reason == "OOMKilled"
+			tainr.ExitError = podFailure(pod)
 			if term.Reason == "StartError" || term.Reason == "ContainerCannotRun" {
 				return DeployFailed, fmt.Errorf("failed to start container: %s", term.Message)
 			}
@@ -533,9 +537,27 @@ func (in *instance) GetContainerStatus(tainr *types.Container) (DeployState, err
 		}
 	}
 	if pod.Status.Phase == corev1.PodFailed {
+		if why := podFailure(pod); why != "" {
+			return DeployFailed, fmt.Errorf("failed to start container: %s", why)
+		}
 		return DeployFailed, fmt.Errorf("failed to start container")
 	}
 	return DeployPending, nil
+}
+
+// podFailure returns why kubernetes ended the pod (for example
+// DeadlineExceeded, when its activeDeadlineSeconds passed, or Evicted), or
+// an empty string if the pod did not fail for a reason of its own. A
+// container that exits with an error by itself leaves the pod's reason
+// empty.
+func podFailure(pod *corev1.Pod) string {
+	if pod.Status.Phase != corev1.PodFailed || pod.Status.Reason == "" {
+		return ""
+	}
+	if pod.Status.Message == "" {
+		return pod.Status.Reason
+	}
+	return pod.Status.Reason + ": " + pod.Status.Message
 }
 
 // waitInitContainerRunning will wait for a specific container in the
