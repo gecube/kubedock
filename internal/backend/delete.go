@@ -28,6 +28,10 @@ func (in *instance) DeleteAll() error {
 		klog.Errorf("error deleting pods: %s", err)
 		ok = false
 	}
+	if err := in.deleteEnvSecrets(config.LabelKubedock + "=true"); err != nil {
+		klog.Errorf("error deleting env secrets: %s", err)
+		ok = false
+	}
 	if !ok {
 		return fmt.Errorf("failed deleting all containers")
 	}
@@ -47,6 +51,10 @@ func (in *instance) DeleteWithKubedockID(id string) error {
 	}
 	if err := in.deletePods(config.LabelInstanceID + "=" + id); err != nil {
 		klog.Errorf("error deleting pods: %s", err)
+		ok = false
+	}
+	if err := in.deleteEnvSecrets(config.LabelInstanceID + "=" + id); err != nil {
+		klog.Errorf("error deleting env secrets: %s", err)
 		ok = false
 	}
 	if !ok {
@@ -71,6 +79,10 @@ func (in *instance) DeleteContainer(tainr *types.Container) error {
 		klog.Errorf("error deleting pods: %s", err)
 		ok = false
 	}
+	if err := in.deleteEnvSecrets(config.LabelContainerID + "=" + tainr.ShortID); err != nil {
+		klog.Errorf("error deleting env secrets: %s", err)
+		ok = false
+	}
 	if !ok {
 		return fmt.Errorf("failed deleting container %s", tainr.ShortID)
 	}
@@ -87,6 +99,9 @@ func (in *instance) DeleteOlderThan(keepmax time.Duration) error {
 		return err
 	}
 	if err := in.DeletePodsOlderThan(keepmax); err != nil {
+		return err
+	}
+	if err := in.DeleteEnvSecretsOlderThan(keepmax); err != nil {
 		return err
 	}
 	return in.DeleteServicesOlderThan(keepmax)

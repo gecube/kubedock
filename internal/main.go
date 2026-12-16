@@ -108,6 +108,7 @@ func getBackend(cfg *rest.Config, cli kubernetes.Interface) (backend.Backend, er
 	timeout := viper.GetDuration("kubernetes.timeout")
 	podtmpl := viper.GetString("kubernetes.pod-template")
 	imgpsr := strings.ReplaceAll(viper.GetString("kubernetes.image-pull-secrets"), " ", "")
+	envsec := viper.GetBool("kubernetes.env-secrets")
 	dissvcs := viper.GetBool("disable-services")
 	maxpacms := viper.GetInt("pre-archive-max-configmaps")
 	waitklt := viper.GetBool("kubernetes.wait-kubelet-ready")
@@ -128,6 +129,9 @@ func getBackend(cfg *rest.Config, cli kubernetes.Interface) (backend.Backend, er
 	if cphelper {
 		klog.Infof("copy helper enabled")
 	}
+	if envsec {
+		klog.Infof("container environment kept in secrets")
+	}
 
 	kuburl, err := getKubedockURL()
 	if err != nil {
@@ -143,6 +147,7 @@ func getBackend(cfg *rest.Config, cli kubernetes.Interface) (backend.Backend, er
 		DindImage:        dindimg,
 		DisableDind:      disdind,
 		ImagePullSecrets: imgps,
+		EnvSecrets:       envsec,
 		PodTemplate:      podtmpl,
 		KubedockURL:      kuburl,
 		TimeOut:          timeout,

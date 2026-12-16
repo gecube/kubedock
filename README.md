@@ -75,6 +75,10 @@ Sometimes you may want to specify an `activeDeadlineSeconds` for the pods run by
 
 The pods that are created by kubedock can be customized with additional configuration by providing a pod template with `--pod-template`. If this is provided, all pods that are created by kubedock will use the provided pod template as a base. If the template contains a containers definition, it will use the first entry in the list as a template for all containers kubedock adds to a pod (including sidecars and init containers). Note that volumes are ignored in these templates. Settings configured via the pod-template have the least precedence in case these can also be configured via other means (cli or labels).
 
+## Environment variables in secrets
+
+By default the environment variables of a container are set in the spec of its pod, where everyone who can read pods in the namespace can read them. With `--env-secrets`, kubedock puts them in a secret of the container instead, and the pod refers to the secret. The secret is owned by the pod, so kubernetes deletes it with the pod; kubedock deletes it as well when the container is removed, and the reaper deletes a secret that was left without an owner. This requires permissions on `secrets` (see below).
+
 ## Kubernetes labels and annotations
 
 Labels that are added to container images are added as annotations and labels to the created kubernetes pods. Additional labels and annotations can be added with the `--annotation` and `--label` cli arguments. Environment variables that start with `K8S_ANNOTATION_` and `K8S_LABEL_` will be added as a kubernetes annotation or label as well. For example `K8S_ANNOTATION_FOO` will create an annotation `foo` with the value of the environment variable. Note that annotations and labels added via environment variables or cli will not be processed by kubedock if they have a specific control function. For these occasions specific environment variables and cli arguments are present.
@@ -133,6 +137,9 @@ rules:
 # - apiGroups: [""]
 #   resources: ["pods/portforward"]
 #   verbs: ["create"]
+# - apiGroups: [""]
+#   resources: ["secrets"]
+#   verbs: ["create", "get", "list", "delete", "patch"]
 ```
 
 # See also

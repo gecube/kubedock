@@ -49,6 +49,7 @@ type instance struct {
 	dindImage         string
 	disableDind       bool
 	imagePullSecrets  []string
+	envSecrets        bool
 	namespace         string
 	timeOut           int
 	kuburl            string
@@ -72,6 +73,9 @@ type Config struct {
 	// ImagePullSecrets is an optional list of image pull secrets that need
 	// to be added to the used pod templates
 	ImagePullSecrets []string
+	// EnvSecrets puts the environment of every container in a secret of
+	// its own, rather than in the pod spec.
+	EnvSecrets bool
 	// InitImage is the image that is used as init container to prepare vols
 	InitImage string
 	// DindImage is the image that is used as a sidecar container to
@@ -133,6 +137,7 @@ func New(cfg Config) (Backend, error) {
 		disableDind:       cfg.DisableDind,
 		namespace:         cfg.Namespace,
 		imagePullSecrets:  cfg.ImagePullSecrets,
+		envSecrets:        cfg.EnvSecrets,
 		podTemplate:       pod,
 		containerTemplate: podtemplate.ContainerFromPod(pod),
 		kuburl:            cfg.KubedockURL,
