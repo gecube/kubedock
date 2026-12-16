@@ -72,6 +72,11 @@ func (in *instance) startContainer(tainr *types.Container) (DeployState, error) 
 		return DeployFailed, err
 	}
 
+	timeout, err := tainr.GetStartTimeout(in.timeOut)
+	if err != nil {
+		return DeployFailed, err
+	}
+
 	pod := in.podTemplate.DeepCopy()
 	pod.ObjectMeta.Name = tainr.GetPodName()
 	pod.ObjectMeta.Namespace = in.namespace
@@ -178,23 +183,23 @@ func (in *instance) startContainer(tainr *types.Container) (DeployState, error) 
 		}
 	}
 
-	duplicateRequest, err := in.createPod(pod, in.timeOut)
+	duplicateRequest, err := in.createPod(pod, timeout)
 	if err != nil {
 		return DeployFailed, err
 	}
 
 	if tainr.HasVolumes() || tainr.HasPreArchives() {
-		if err := in.copyVolumeFolders(tainr, in.timeOut); err != nil {
+		if err := in.copyVolumeFolders(tainr, timeout); err != nil {
 			return DeployFailed, err
 		}
 	}
 
-	state, err := in.waitReadyState(tainr, in.timeOut)
+	state, err := in.waitReadyState(tainr, timeout)
 	if err != nil {
 		return state, err
 	}
 
-	if err := in.waitKubeletReady(tainr, "main", in.timeOut); err != nil {
+	if err := in.waitKubeletReady(tainr, "main", timeout); err != nil {
 		return DeployFailed, err
 	}
 
