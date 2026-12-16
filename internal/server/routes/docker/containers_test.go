@@ -399,3 +399,19 @@ func TestGetContainerInfoStdin(t *testing.T) {
 		}
 	}
 }
+
+func TestGetContainerInfoTerminationReason(t *testing.T) {
+	db, err := model.New()
+	if err != nil {
+		t.Fatalf("unexpected error creating database: %s", err)
+	}
+	tainr := &types.Container{ID: "rc752", ShortID: "tb303", Name: "f1spirit", Completed: true, ExitCode: 137, OOMKilled: true, ExitError: "DeadlineExceeded"}
+	res := getContainerInfo(&common.ContextRouter{DB: db}, tainr, true)
+	state, ok := res["State"].(gin.H)
+	if !ok {
+		t.Fatalf("no State in %v", res)
+	}
+	if state["OOMKilled"] != true || state["ExitCode"] != 137 || state["Error"] != "DeadlineExceeded" {
+		t.Errorf("expected OOMKilled=true ExitCode=137 Error=DeadlineExceeded, but got %v", state)
+	}
+}

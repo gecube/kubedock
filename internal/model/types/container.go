@@ -57,13 +57,20 @@ type Container struct {
 	// removed. A request that got the container before it was removed
 	// checks it after taking the lock.
 	Removed bool
+	// OOMKilled is set when the container was killed for running out of
+	// memory.
+	OOMKilled bool
+	// ExitError is the reason kubernetes ended the pod of the container,
+	// such as DeadlineExceeded or Evicted.
+	ExitError string
 
 	// lock serializes the requests that change the state of the container
 	// (start, stop, kill, restart, remove); see Lock.
 	lock sync.Mutex
 	// chMu guards StopChannels and AttachChannels.
 	chMu sync.Mutex
-	// statusMu guards Running, Completed, Failed, Finished and ExitCode
+	// statusMu guards Running, Completed, Failed, Finished, ExitCode,
+	// OOMKilled and ExitError
 	// between the status updates (UpdateContainerStatus, the exit watch of
 	// an attach) and the requests that read them; see LockStatus.
 	statusMu sync.Mutex

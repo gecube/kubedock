@@ -292,12 +292,12 @@ func getContainerInfo(cr *common.ContextRouter, tainr *types.Container, detail b
 			"Status":     tainr.StateString(),
 			"Paused":     false,
 			"Restarting": false,
-			"OOMKilled":  false,
+			"OOMKilled":  tainr.OOMKilled,
 			"Dead":       tainr.Failed,
 			"StartedAt":  tainr.Created.Format("2006-01-02T15:04:05Z"),
 			"FinishedAt": tainr.Finished.Format("2006-01-02T15:04:05Z"),
-			"ExitCode":   0,
-			"Error":      errstr,
+			"ExitCode":   tainr.ExitCode,
+			"Error":      strings.Trim(strings.Join([]string{errstr, tainr.ExitError}, "; "), "; "),
 		}
 		res["Config"] = gin.H{
 			"Image":  tainr.Image,

@@ -13,6 +13,8 @@ import (
 // in the database.
 func StartContainer(cr *ContextRouter, tainr *types.Container) error {
 	tainr.ExitCode = 0
+	tainr.OOMKilled = false
+	tainr.ExitError = ""
 	tainr.ResetDied()
 	state, err := cr.Backend.StartContainer(tainr)
 	if err != nil {

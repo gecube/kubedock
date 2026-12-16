@@ -228,6 +228,8 @@ func ContainerWait(cr *common.ContextRouter, c *gin.Context) {
 	res := gin.H{"StatusCode": tainr.ExitCode}
 	if tainr.Failed {
 		res["Error"] = gin.H{"Message": "container failed"}
+	} else if tainr.ExitError != "" {
+		res["Error"] = gin.H{"Message": tainr.ExitError}
 	}
 	tainr.UnlockStatus()
 	if err := json.NewEncoder(w).Encode(res); err != nil {
@@ -402,12 +404,12 @@ func getContainerInfo(cr *common.ContextRouter, tainr *types.Container, detail b
 			"Status":     tainr.StateString(),
 			"Paused":     false,
 			"Restarting": false,
-			"OOMKilled":  false,
+			"OOMKilled":  tainr.OOMKilled,
 			"Dead":       tainr.Failed,
 			"StartedAt":  tainr.Created.Format("2006-01-02T15:04:05Z"),
 			"FinishedAt": tainr.Finished.Format("2006-01-02T15:04:05Z"),
 			"ExitCode":   tainr.ExitCode,
-			"Error":      errstr,
+			"Error":      joinErrors(errstr, tainr.ExitError),
 		}
 		res["Config"] = gin.H{
 			"Image":        tainr.Image,
@@ -537,4 +539,19 @@ func getContainerNames(tainr *types.Container) []string {
 		}
 	}
 	return names
+}
+
+// joinErrors joins the non-empty error strings with "; ".
+func joinErrors(errs ...string) string {
+	res := ""
+	for _, e := range errs {
+		if e == "" {
+			continue
+		}
+		if res != "" {
+			res += "; "
+		}
+		res += e
+	}
+	return res
 }
