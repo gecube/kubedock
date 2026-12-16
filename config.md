@@ -33,6 +33,7 @@ The `server` command is the actual kubedock server, and is the command to start 
 |server|--runas-user||K8S_RUNAS_USER|Numeric UID to run pods as (defaults to UID in image)|
 |server|--lock|false||Lock namespace for this instance|
 |server|--lock-timeout|15m||Max time trying to acquire namespace lock|
+|server|--instance-id||INSTANCE_ID|Stable id of this instance: keep its containers when it exits, and restore them when it starts again|
 |server|--verbosity / -v|1|VERBOSITY|Log verbosity level|
 |server|--prune-start / -P|false||Prune all existing kubedock resources before starting|
 |server|--port-forward|false||Open port-forwards for all services|

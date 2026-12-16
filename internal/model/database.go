@@ -500,6 +500,7 @@ func (in *Database) save(table string, rec interface{}) error {
 		return err
 	}
 	txn.Commit()
+	in.persist(table, rec, false)
 	return nil
 }
 
@@ -512,5 +513,6 @@ func (in *Database) delete(table string, rec interface{}) error {
 		return err
 	}
 	txn.Commit()
+	in.persist(table, rec, true)
 	return nil
 }

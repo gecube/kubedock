@@ -2,7 +2,10 @@ package server
 
 import (
 	"context"
+	"net"
+	"net/http"
 	"os"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/spf13/viper"
@@ -41,20 +44,27 @@ func (s *Server) Run(ctx context.Context) error {
 	cert := viper.GetString("server.tls-cert-file")
 	key := viper.GetString("server.tls-key-file")
 
-	errch := make(chan error, 1)
+	errch := make(chan error, 2)
 
+	srv := &http.Server{Addr: port, Handler: router.Handler()}
 	go func() {
-		if tls {
-			errch <- router.RunTLS(port, cert, key)
-		} else {
-			errch <- router.Run(port)
-		}
 		klog.Infof("api server started listening on %s", port)
+		if tls {
+			errch <- srv.ListenAndServeTLS(cert, key)
+		} else {
+			errch <- srv.ListenAndServe()
+		}
 	}()
 
+	var usrv *http.Server
 	if socket != "" {
+		l, err := net.Listen("unix", socket)
+		if err != nil {
+			return err
+		}
+		usrv = &http.Server{Handler: router.Handler()}
 		go func() {
-			errch <- router.RunUnix(socket)
+			errch <- usrv.Serve(l)
 		}()
 		klog.Infof("api server started listening on %s", socket)
 	}
@@ -64,17 +74,35 @@ func (s *Server) Run(ctx context.Context) error {
 	case err = <-errch:
 		break
 	case <-ctx.Done():
-		break
+		// stop accepting connections, and give the requests in flight
+		// some time to finish
+		sctx, cancel := context.WithTimeout(context.Background(), shutdownTimeout)
+		if err := srv.Shutdown(sctx); err != nil {
+			klog.Warningf("error stopping api server: %s", err)
+		}
+		if usrv != nil {
+			if err := usrv.Shutdown(sctx); err != nil {
+				klog.Warningf("error stopping api server: %s", err)
+			}
+		}
+		cancel()
 	}
 
 	if socket != "" {
-		if err := os.Remove(socket); err != nil {
+		if err := os.Remove(socket); err != nil && !os.IsNotExist(err) {
 			klog.Errorf("error removing socket: %s", err)
 		}
 	}
 
+	if err == http.ErrServerClosed {
+		return nil
+	}
 	return err
 }
+
+// shutdownTimeout is how long the api server waits for the requests in
+// flight when it stops.
+const shutdownTimeout = 10 * time.Second
 
 // getGinEngine will return a gin.Engine router and configure the
 // appropriate middleware.
