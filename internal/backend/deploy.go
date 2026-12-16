@@ -122,6 +122,12 @@ func (in *instance) startContainer(tainr *types.Container) (DeployState, error) 
 		pod.Spec.Hostname = tainr.Hostname
 	}
 	pod.Spec.ServiceAccountName = tainr.GetServiceAccountName(pod.Spec.ServiceAccountName)
+
+	rcn, err := tainr.GetRuntimeClassName(pod.Spec.RuntimeClassName)
+	if err != nil {
+		return DeployFailed, err
+	}
+	pod.Spec.RuntimeClassName = rcn
 	pod.Spec.RestartPolicy = corev1.RestartPolicyNever
 
 	ads, err := tainr.GetActiveDeadlineSeconds()

@@ -71,6 +71,10 @@ If you want to schedule the pods run by Kubedock to specific nodes, a node selec
 
 Sometimes you may want to specify an `activeDeadlineSeconds` for the pods run by Kubedock; this is useful in multi-tenant environments if you want the pods to use resources in the `terminating` quota (if `activeDeadlineSeconds` is not set, pods will use `notterminating` quota). You can set the default value using `--active-deadline-seconds`; pod-specific values can be configured by adding the `com.joyrex2001.kubedock.active-deadline-seconds` label.
 
+## Runtime class
+
+The pod of a container can be run with a specific [RuntimeClass](https://kubernetes.io/docs/concepts/containers/runtime-class/), for example a sandboxed runtime such as gVisor or Kata Containers, by adding the `com.joyrex2001.kubedock.runtime-class` label with the name of the RuntimeClass. The label takes precedence over the `runtimeClassName` of the pod template (`--pod-template`), which can be used to set a runtime class for all pods.
+
 ## Pod template
 
 The pods that are created by kubedock can be customized with additional configuration by providing a pod template with `--pod-template`. If this is provided, all pods that are created by kubedock will use the provided pod template as a base. If the template contains a containers definition, it will use the first entry in the list as a template for all containers kubedock adds to a pod (including sidecars and init containers). Note that volumes are ignored in these templates. Settings configured via the pod-template have the least precedence in case these can also be configured via other means (cli or labels).
