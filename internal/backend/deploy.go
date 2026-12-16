@@ -116,6 +116,12 @@ func (in *instance) startContainer(tainr *types.Container) (DeployState, error) 
 	}
 	pod.Spec.NodeSelector = nodeSel
 
+	tolerations, err := tainr.GetTolerations(pod.Spec.Tolerations)
+	if err != nil {
+		return DeployFailed, err
+	}
+	pod.Spec.Tolerations = tolerations
+
 	pod.Spec.Containers = []corev1.Container{container}
 
 	if tainr.Hostname != "" {

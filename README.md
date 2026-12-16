@@ -67,6 +67,10 @@ If the container is started setting a maximum memory (equivalent to the Docker `
 
 If you want to schedule the pods run by Kubedock to specific nodes, a node selector can be used. You can set the default value using `--node-selector`; pod-specific values can be configured by adding the `com.joyrex2001.kubedock.node-selector` label. Note that the format of the node selector is a comma-separated list of key-value pairs, e.g. `--node-selector=key1=value1[,key2=value2]`.
 
+## Tolerations
+
+To schedule pods on nodes with taints, tolerations can be added per container with the `com.joyrex2001.kubedock.tolerations` label, in addition to the tolerations of the pod template (`--pod-template`, which can be used to set tolerations for all pods). The label is a comma-separated list of tolerations in the form `key[=value][:effect]`, e.g. `com.joyrex2001.kubedock.tolerations=dedicated=testing:NoSchedule,spot`. A toleration with a value uses the `Equal` operator, a toleration without a value the `Exists` operator, and a toleration without an effect tolerates every effect.
+
 ## Active deadline seconds
 
 Sometimes you may want to specify an `activeDeadlineSeconds` for the pods run by Kubedock; this is useful in multi-tenant environments if you want the pods to use resources in the `terminating` quota (if `activeDeadlineSeconds` is not set, pods will use `notterminating` quota). You can set the default value using `--active-deadline-seconds`; pod-specific values can be configured by adding the `com.joyrex2001.kubedock.active-deadline-seconds` label.
