@@ -26,6 +26,12 @@ import (
 
 // Main is the main entry point for starting this service.
 func Main() {
+	instance := viper.GetString("instance-id")
+	if instance != "" {
+		if err := config.SetInstanceID(instance); err != nil {
+			klog.Fatalf("%s", err)
+		}
+	}
 	klog.Infof("%s / %s=%s", config.VersionString(), config.LabelInstanceID, config.InstanceID)
 
 	cfg, err := config.GetKubernetes()
@@ -41,6 +47,10 @@ func Main() {
 	kub, err := getBackend(cfg, cli)
 	if err != nil {
 		klog.Fatalf("error instantiating backend: %s", err)
+	}
+
+	if instance != "" {
+		runInstance(cli, kub, instance)
 	}
 
 	ctx, cancel := context.WithCancel(context.Background())
@@ -203,6 +213,10 @@ func run(ctx context.Context, kub backend.Backend) {
 		if err := kub.DeleteAll(); err != nil {
 			klog.Errorf("error pruning resources: %s", err)
 		}
+	}
+
+	if instanceStore != nil {
+		restoreInstance(kub)
 	}
 
 	svr := server.New(kub)

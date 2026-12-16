@@ -105,6 +105,17 @@ Automatic reaping can be disabled entirely with `--reapmax=0`. This is useful wh
 
 The reaping of resources can also be enforced at startup. When kubedock is started with the `--prune-start` argument, it will delete all resources that have the label `kubedock=true`, before starting the API server. This includes resources that are created by other instances of kubedock.
 
+### Surviving a restart
+
+By default an instance gets a random id, and removes the resources it created when it exits; a new instance does not know the containers of the previous one. With `--instance-id=<name>`, the instance has a stable id instead, and keeps its containers when it restarts, as `dockerd` does with live-restore:
+
+* It serves the api only while it holds the lease `kubedock-<name>` in the namespace (`--lock` is not needed). The holder of the lease is identified by the host name, which in a pod is the pod name: a kubedock that is restarted in the same pod takes the lease over at once, a kubedock in a new pod waits until the previous one released the lease, or until it expired (60 seconds).
+* It keeps a record of every container in a secret (`kubedock-<name>-<container id>`; a secret, as the record holds the environment of the container), and one record with its networks, volumes and images (`kubedock-<name>-state`). The records are written on every change, so a kill loses nothing. Files copied to a container before its start are part of its record, unless the record would get larger than 900KiB.
+* On exit (SIGTERM, for example on an eviction or a rollout), it stops accepting connections, waits at most 10 seconds for the requests in flight, releases the lease and exits without removing anything. When it loses the lease it exits without removing anything as well.
+* When it starts, after taking the lease, it restores the networks, volumes, images and containers from the records. A running container gets its state from its pod: still running, or exited with the exit code of its pod. A container whose pod is gone is reported as exited (with exit code 137 if it had none), and is not started again. The reverse proxies and port-forwards of running containers are opened again. Execs and open streams (attach, logs, wait, events) are not restored: clients see them closed, as when `dockerd` restarts.
+
+With `--prune-start`, the records of the instance are removed with the resources. The records are removed when a container is removed, also by the reaper. This requires permissions on `secrets` and `leases` (see below).
+
 ## Docker-in-docker support
 
 Kubedock detects if a docker-socket is bound, and will add a kubedock-sidecar providing this docker-socket to support docker-in-docker use-cases. The sidecar that will be deployed for these containers will proxy all api calls to the main kubedock. This behavior can be disabled with `--disable-dind`.
@@ -139,6 +150,10 @@ rules:
 # - apiGroups: ["coordination.k8s.io"]
 #   resources: ["leases"]
 #   verbs: ["create", "get", "update"]
+## for --instance-id (leases as above, and secrets for the records)
+# - apiGroups: [""]
+#   resources: ["secrets"]
+#   verbs: ["create", "get", "list", "update", "delete"]
 # - apiGroups: [""]
 #   resources: ["pods/attach"]
 #   verbs: ["create"]
